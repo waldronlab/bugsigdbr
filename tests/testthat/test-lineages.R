@@ -114,6 +114,18 @@ test_that("a subfamily written as s__ is not taken for the species", {
                  "Carjivirus communis")
 })
 
+test_that("a lineage with no element at the rank is dropped when rolling up", {
+    d <- sigDF(list(c("d__Bacteria|s__bacterium XYZ", "2|12345"),
+                    c("k__Heunggongvirae|p__Uroviricota|c__Caudoviricetes|s__Cardingvirinae",
+                      "2731360|2731618|2731619|3700660")))
+    for (it in c("ncbi", "metaphlan", "taxname"))
+        expect_equal(unname(lengths(getSignatures(d, tax.id.type = it, tax.level = "genus",
+                                                  exact.tax.level = FALSE, min.size = 0))),
+                     c(0, 0, 0))
+    expect_length(extractTaxLevel(d[["MetaPhlAn taxon names"]][[3]],
+                                  tax.level = "genus", exact.tax.level = FALSE), 0)
+})
+
 test_that("exact.tax.level = TRUE keeps only tips at the rank", {
     s <- getSignatures(df, tax.id.type = "taxname", tax.level = "genus")
     expect_equal(s[[length(s)]], "Leishmania")
