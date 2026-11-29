@@ -1,5 +1,18 @@
 # bugsigdbr 
 
+## Changes in version 1.20.1
+
+* `exact.tax.level = FALSE` now finds the requested rank by its prefix
+  rather than by its position in the lineage. Before, rolling up dropped
+  most taxa from lineages that don't have every rank: viruses (no domain),
+  eukaryotes with no kingdom, and every lineage in releases up to v1.4.0,
+  which have no domain rank. With the default release v1.4.0,
+  `getSignatures(tax.level = "phylum", exact.tax.level = FALSE)` kept
+  4,188 taxa across all signatures and now keeps 30,177; at genus level,
+  41,108 and now 59,391.
+* `extractTaxLevel()` reads a domain written as `k__` (`k__Bacteria|...`)
+  as the domain, as `getSignatures()` already did.
+
 ## Changes in version 1.20.0
 
 * `importBugSigDB()` defaults to BugSigDB release v1.4.0

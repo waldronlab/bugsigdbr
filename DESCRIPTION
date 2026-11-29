@@ -1,5 +1,5 @@
 Package: bugsigdbr
-Version: 1.20.0
+Version: 1.20.1
 Title: R-side access to published microbial signatures from BugSigDB
 Authors@R: c(
     person("Ludwig", "Geistlinger", , "ludwig.geistlinger@gmail.com", role = c("aut", "cre")),
