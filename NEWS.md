@@ -10,6 +10,9 @@
   `getSignatures(tax.level = "phylum", exact.tax.level = FALSE)` kept
   4,188 taxa across all signatures and now keeps 30,177; at genus level,
   41,108 and now 59,391.
+* `getSignatures()` and `restrictTaxLevel()` drop empty entries in the
+  taxon lists, as `importBugSigDB()` does. Before, a data.frame built
+  from the export CSV without `importBugSigDB()` gave an error.
 * `extractTaxLevel()` reads a domain written as `k__` (`k__Bacteria|...`)
   as the domain, as `getSignatures()` already did.
 
