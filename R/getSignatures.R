@@ -292,6 +292,7 @@ extractTaxLevel <- function(sig,
              paste(TAX.LEVELS, collapse = ", "),
              " }")
 
+    sig <- .domainPrefix(sig)
     if (tax.level[1] != "mixed") {
         if (!exact.tax.level)
             sig <- .extractTaxLevelSig(sig, tax.level = tax.level)
@@ -352,15 +353,17 @@ writeGMT <- function(sigs, gmt.file, ...) {
     id.col <- ifelse(tax.id.type == "ncbi",
                      "NCBI Taxonomy IDs",
                      "MetaPhlAn taxon names")
-    sigs <- sigdf[[id.col]]
-    sigs <- lapply(sigs, function(x) {
-      sub("^k__(Bacteria|Eukaryota|Archaea|Viruses)(\\|?|$)", "d__\\1\\2", x)
-    })
+    # drop empty entries, as importBugSigDB() does
+    .rmEmpty <- function(x) x[!x %in% ""]
+    sigs <- lapply(sigdf[[id.col]], .rmEmpty)
+    sigs <- lapply(sigs, .domainPrefix)
 
     if (tax.level[1] != "mixed")
     {
         if (tax.id.type == "ncbi")
-            sigs <- .addPrefix(sigs, sigdf[["MetaPhlAn taxon names"]])
+            sigs <- .addPrefix(sigs,
+                               lapply(sigdf[["MetaPhlAn taxon names"]],
+                                      function(x) .domainPrefix(.rmEmpty(x))))
         if (!exact.tax.level)
             sigs <- lapply(sigs, .extractTaxLevelSig, tax.level = tax.level)
 
@@ -409,16 +412,27 @@ writeGMT <- function(sigs, gmt.file, ...) {
 {
     if (is.na(bug))
         return(bug)
-    tip <- .getTip(bug)
-    tl <- substring(tip, 1, 1)
-    ind1 <- match(tl, MPA.TAX.LEVELS)
-    ind2 <- match(tax.level, names(MPA.TAX.LEVELS))
-    if (ind1 > ind2) {
-        bug <- unlist(strsplit(bug, "\\|"))
-        bug <- paste(bug[seq_len(ind2)], collapse = "|")
+    # Cut at the rank's prefix rather than at a fixed position: lineages
+    # don't all have the same ranks (viruses have no domain, older exports
+    # no domain, some eukaryotes no kingdom). The last match is used so
+    # that rolling a strain up to species doesn't stop at a subfamily,
+    # which BugSigDB writes with the species prefix s__.
+    parts <- unlist(strsplit(bug, "|", fixed = TRUE))
+    ranks <- match(substring(parts, 1, 3), paste0(MPA.TAX.LEVELS, "__"))
+    target <- match(tax.level, names(MPA.TAX.LEVELS))
+    tip <- ranks[length(ranks)]
+    if (!is.na(tip) && tip > target) {
+        pos <- which(ranks == target)
+        if (length(pos))
+            bug <- paste(parts[seq_len(max(pos))], collapse = "|")
     }
     return(bug)
 }
+
+# Lineages written before BugSigDB had a domain rank start with the
+# domain as k__, e.g. k__Bacteria|p__... or k__Bacteria|k__Bacillati|...
+.domainPrefix <- function(x)
+    sub("^k__(Bacteria|Eukaryota|Archaea|Viruses)(\\|?|$)", "d__\\1\\2", x)
 
 .isTaxLevel <- function(s, tax.level)
 {
