@@ -353,7 +353,9 @@ writeGMT <- function(sigs, gmt.file, ...) {
     id.col <- ifelse(tax.id.type == "ncbi",
                      "NCBI Taxonomy IDs",
                      "MetaPhlAn taxon names")
-    sigs <- sigdf[[id.col]]
+    # drop empty entries, as importBugSigDB() does
+    .rmEmpty <- function(x) x[!x %in% ""]
+    sigs <- lapply(sigdf[[id.col]], .rmEmpty)
     sigs <- lapply(sigs, .domainPrefix)
 
     if (tax.level[1] != "mixed")
@@ -361,7 +363,7 @@ writeGMT <- function(sigs, gmt.file, ...) {
         if (tax.id.type == "ncbi")
             sigs <- .addPrefix(sigs,
                                lapply(sigdf[["MetaPhlAn taxon names"]],
-                                      .domainPrefix))
+                                      function(x) .domainPrefix(.rmEmpty(x))))
         if (!exact.tax.level)
             sigs <- lapply(sigs, .extractTaxLevelSig, tax.level = tax.level)
 

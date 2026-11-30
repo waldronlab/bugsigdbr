@@ -166,3 +166,18 @@ test_that("empty entries in the export are dropped and the ID lists stay aligned
     expect_equal(getSignatures(d, tax.level = "genus", exact.tax.level = FALSE)[[1]],
                  c("207244", "2948942"))
 })
+
+test_that("getSignatures drops empty entries it is given", {
+    # a data.frame built from the CSV without importBugSigDB()
+    d <- sigDF(list(lin$bact))[1, ]
+    d[["MetaPhlAn taxon names"]] <- list(c("", lin$bact[1], ""))
+    d[["NCBI Taxonomy IDs"]] <- list(c("", lin$bact[2], ""))
+    for (tl in c("mixed", "genus")) {
+        expect_equal(getSignatures(d, tax.level = tl, exact.tax.level = tl == "mixed")[[1]],
+                     if (tl == "mixed") "649756" else "207244")
+        expect_equal(getSignatures(d, tax.id.type = "taxname", tax.level = tl,
+                                   exact.tax.level = tl == "mixed")[[1]],
+                     if (tl == "mixed") "Anaerostipes hadrus" else "Anaerostipes")
+    }
+    expect_equal(getSignatures(d, tax.id.type = "metaphlan")[[1]], lin$bact[1])
+})
